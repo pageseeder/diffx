@@ -26,6 +26,8 @@ public class DefaultXMLProcessor extends DiffProcessorBase implements DiffProces
 
   private int threshold = MatrixXMLAlgorithm.DEFAULT_THRESHOLD;
 
+  private boolean strictNesting = false;
+
   /**
    * Set the maximum number of token comparisons that can be performed.
    *
@@ -35,6 +37,16 @@ public class DefaultXMLProcessor extends DiffProcessorBase implements DiffProces
    */
   public void setThreshold(int threshold) {
     this.threshold = threshold;
+  }
+
+  /**
+   * Set whether an element inserted or deleted holds only insertions or deletions, until it closes.
+   *
+   * @param strictNesting <code>true</code> for strict nesting; <code>false</code> (the default) otherwise.
+   * @see MatrixXMLAlgorithm#setStrictNesting(boolean)
+   */
+  public void setStrictNesting(boolean strictNesting) {
+    this.strictNesting = strictNesting;
   }
 
   /**
@@ -57,6 +69,7 @@ public class DefaultXMLProcessor extends DiffProcessorBase implements DiffProces
   public void diff(List<? extends XMLToken> from, List<? extends XMLToken> to, DiffHandler<XMLToken> handler) {
     MatrixXMLAlgorithm algorithm = new MatrixXMLAlgorithm();
     algorithm.setThreshold(this.threshold);
+    algorithm.setStrictNesting(this.strictNesting);
     DiffHandler<XMLToken> actual = getFilter(handler);
     handler.start();
     algorithm.diff(from, to, actual);
@@ -71,6 +84,7 @@ public class DefaultXMLProcessor extends DiffProcessorBase implements DiffProces
   public String toString() {
     return "DefaultXMLProcessor{" +
         "coalesce=" + coalesce +
+        ", strictNesting=" + strictNesting +
         '}';
   }
 }
