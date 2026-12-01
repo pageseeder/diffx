@@ -57,6 +57,11 @@ public final class ElementStackFilter extends DiffFilter<XMLToken> {
   private final Equality<XMLToken> eq;
 
   /**
+   * Whether an element inserted or deleted holds only insertions or deletions (see {@link #setStrictNesting(boolean)}).
+   */
+  private boolean strictNesting = false;
+
+  /**
    * Constructs a new ElementStackFilter with a specified target handler.
    *
    * @param target The target handler that will be used to process XML tokens.
@@ -77,6 +82,21 @@ public final class ElementStackFilter extends DiffFilter<XMLToken> {
     super(target);
     this.elements = new ArrayDeque<>(16);
     this.eq = XMLToken::equals;
+  }
+
+  /**
+   * Set whether an element inserted or deleted holds only insertions or deletions, until it closes.
+   *
+   * <p>By default, a token may be matched inside an inserted or deleted element, and a deleted element opened inside an
+   * inserted one (or the converse). The output is then a single tree that is not the tree of either sequence: a matched
+   * element's parent is not the same element in both, and a deleted element sits inside an inserted one. With strict
+   * nesting, inside an inserted element only insertions are allowed until it closes, and inside a deleted one only
+   * deletions, so each sequence's tree can be read from the output by dropping the other's elements.</p>
+   *
+   * @param strictNesting <code>true</code> for strict nesting; <code>false</code> (the default) otherwise.
+   */
+  public void setStrictNesting(boolean strictNesting) {
+    this.strictNesting = strictNesting;
   }
 
   /**
@@ -130,7 +150,8 @@ public final class ElementStackFilter extends DiffFilter<XMLToken> {
    *
    * <p>It is allowed if:</p>
    * <ul>
-   *   <li>The token is not an END_ELEMENT token type</li>
+   *   <li>The token is not an END_ELEMENT token type (with strict nesting, inside an inserted or deleted element, only
+   *   if its operator is that element's)</li>
    *   <li>OR the token is an END_ELEMENT token that matches the last START_ELEMENT token and operator</li>
    * </ul>
    *
@@ -141,8 +162,13 @@ public final class ElementStackFilter extends DiffFilter<XMLToken> {
    * <code>false</code> otherwise.
    */
   public boolean isAllowed(Operator operator, XMLToken token) {
-    // Only check for end element tokens
-    if (!(token instanceof EndElementToken)) return true;
+    // Only check for end element tokens (unless strict nesting)
+    if (!(token instanceof EndElementToken)) {
+      if (!this.strictNesting) return true;
+      // inside an element inserted or deleted, only that operation until it closes
+      Operation<StartElementToken> current = this.current();
+      return current == null || current.operator() == Operator.MATCH || current.operator() == operator;
+    }
     // Check that it matches the start element
     StartElementToken start = ((EndElementToken) token).getStartElement();
     return matchCurrent(operator, start);

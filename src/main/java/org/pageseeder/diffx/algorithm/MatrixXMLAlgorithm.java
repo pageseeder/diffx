@@ -55,6 +55,11 @@ public final class MatrixXMLAlgorithm implements DiffAlgorithm<XMLToken> {
   private int threshold = DEFAULT_THRESHOLD;
 
   /**
+   * Set to <code>true</code> for strict nesting (see {@link #setStrictNesting(boolean)}).
+   */
+  private boolean strictNesting = false;
+
+  /**
    * Determines the strategy to compare elements for equality within the diff algorithm.
    */
   private final Equality<XMLToken> eq;
@@ -97,6 +102,20 @@ public final class MatrixXMLAlgorithm implements DiffAlgorithm<XMLToken> {
   }
 
   /**
+   * Set whether an element inserted or deleted holds only insertions or deletions, until it closes.
+   *
+   * <p>By default, a token may be matched inside an inserted or deleted element, and a deleted element opened inside an
+   * inserted one (or the converse); the output tree is then the tree of neither sequence. With strict nesting each
+   * sequence's tree can be read from the output by dropping the other's elements.</p>
+   *
+   * @param strictNesting <code>true</code> for strict nesting; <code>false</code> (the default) otherwise.
+   * @see ElementStackFilter#setStrictNesting(boolean)
+   */
+  public void setStrictNesting(boolean strictNesting) {
+    this.strictNesting = strictNesting;
+  }
+
+  /**
    * Determines whether the differences between two lists of {@link XMLToken} objects can be computed
    * based on the configured threshold and optional slicing.
    *
@@ -135,6 +154,7 @@ public final class MatrixXMLAlgorithm implements DiffAlgorithm<XMLToken> {
 
     // Initialize state
     ElementStackFilter estate = new ElementStackFilter(handler, this.eq);
+    estate.setStrictNesting(this.strictNesting);
     diff(from, to, estate);
   }
 
