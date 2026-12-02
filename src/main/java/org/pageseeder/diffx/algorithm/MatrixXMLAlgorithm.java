@@ -107,12 +107,12 @@ public final class MatrixXMLAlgorithm implements DiffAlgorithm<XMLToken> {
    */
   public boolean isDiffComputable(List<? extends XMLToken> from, List<? extends XMLToken> to) {
     // Check without slicer from
-    if (from.size() * to.size() <= this.threshold) return true;
+    if ((long) from.size() * to.size() <= this.threshold) return true;
     // Check if possible after slicing
     TokenListSlicer slicer = new TokenListSlicer(from, to);
     int commonCount = this.slice ? slicer.analyze() : 0;
-    int matrixSize = (from.size() - commonCount) * (to.size() - commonCount);
-    return matrixSize > this.threshold;
+    long matrixSize = (long) (from.size() - commonCount) * (to.size() - commonCount);
+    return matrixSize <= this.threshold;
   }
 
   @Override
@@ -165,8 +165,9 @@ public final class MatrixXMLAlgorithm implements DiffAlgorithm<XMLToken> {
     final int lengthB = B.size();
 
     // Throws error if we can't process
-    if (lengthA * lengthB > this.threshold)
-      throw new DataLengthException(lengthA * lengthB, this.threshold);
+    long size = (long) lengthA * lengthB;
+    if (size > this.threshold)
+      throw new DataLengthException((int) Math.min(size, Integer.MAX_VALUE), this.threshold);
 
     // calculate the LCS length to fill the matrix
     MatrixProcessor<XMLToken> builder = new MatrixProcessor<>();

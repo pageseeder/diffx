@@ -16,8 +16,17 @@
 package org.pageseeder.diffx.algorithm;
 
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.pageseeder.diffx.api.DiffAlgorithm;
+import org.pageseeder.diffx.test.TestTokens;
 import org.pageseeder.diffx.token.XMLToken;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test case for the default XML algorithm.
@@ -76,6 +85,51 @@ public final class MatrixXMLAlgorithmTest {
     public DiffAlgorithm<XMLToken> getDiffAlgorithm() {
       return newAlgorithm();
     }
+  }
+
+
+  @Test
+  public void testDiffComputableWithinThreshold() {
+    MatrixXMLAlgorithm algorithm = newAlgorithm();
+    algorithm.setThreshold(25);
+    assertTrue(algorithm.isDiffComputable(words("a", 5), words("b", 5)));
+  }
+
+  @Test
+  public void testDiffNotComputableOverThreshold() {
+    MatrixXMLAlgorithm algorithm = newAlgorithm();
+    algorithm.setThreshold(24);
+    assertFalse(algorithm.isDiffComputable(words("a", 5), words("b", 5)));
+  }
+
+  @Test
+  public void testDiffComputableAfterSlicing() {
+    // 22 x 22 tokens, 20 of them common at the start: 2 x 2 left to compare once sliced
+    List<XMLToken> from = words("x", 20);
+    from.addAll(words("a", 2));
+    List<XMLToken> to = words("x", 20);
+    to.addAll(words("b", 2));
+    MatrixXMLAlgorithm algorithm = newAlgorithm();
+    algorithm.setThreshold(10);
+    assertTrue(algorithm.isDiffComputable(from, to));
+    algorithm.setSlice(false);
+    assertFalse(algorithm.isDiffComputable(from, to));
+  }
+
+  @Test
+  public void testDiffComputableBeyondIntRange() {
+    // 50,000 x 50,000 comparisons: more than an int holds
+    List<XMLToken> from = words("a", 50_000);
+    List<XMLToken> to = words("b", 50_000);
+    MatrixXMLAlgorithm algorithm = newAlgorithm();
+    assertFalse(algorithm.isDiffComputable(from, to));
+    assertThrows(DataLengthException.class, () -> algorithm.diff(from, to, (operator, token) -> {}));
+  }
+
+  private static List<XMLToken> words(String prefix, int count) {
+    String[] words = new String[count];
+    for (int i = 0; i < count; i++) words[i] = prefix + i;
+    return new ArrayList<>(TestTokens.toTextTokens(words));
   }
 
 }
